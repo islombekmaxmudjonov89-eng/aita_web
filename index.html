@@ -52,14 +52,15 @@ section{animation:up .4s}
 </main>
 <script>
 const API='https://app-21f79e45861607d9.up.railway.app';
+const apiFetch=(path,opts={})=>fetch(`${API}${path}`,{credentials:'include',...opts});
 const $=id=>document.getElementById(id);let blob,stream;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const say=t=>{$('msg').textContent=t;if(t)$('msg').scrollIntoView({block:'nearest'})};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;e.className=cls||'';return e};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const n=+b.dataset.tab;document.querySelector('nav').classList.toggle('two',!!n);
 document.querySelectorAll('[data-tab]').forEach((x,i)=>{x.setAttribute('aria-selected',i==n);$('s'+i).hidden=i!=n});say('')});
-async function me(){const j=await(await fetch(`${API}/api/me`)).json();
-$('left').textContent=j.active?'Cheksiz tarif: '+new Date(j.expires*1000).toLocaleDateString('ru-RU')+' gacha':j.expires?'Obuna tugadi. Davom etish uchun to‘lov qiling.':'Bugun '+j.left+' ta bepul tahlil qoldi'}
+async function me(){try{const r=await apiFetch('/api/me');if(!r.ok)throw new Error(r.status);const j=await r.json();
+$('left').textContent=j.active?'Cheksiz tarif: '+new Date(j.expires*1000).toLocaleDateString('ru-RU')+' gacha':j.expires?'Obuna tugadi. Davom etish uchun to‘lov qiling.':'Bugun '+j.left+' ta bepul tahlil qoldi'}catch{$('left').textContent='Limit ma’lumotini olib bo‘lmadi.'}}
 function camera(){navigator.mediaDevices?.getUserMedia({video:{facingMode:'environment'}}).then(s=>{stream=s;$('cam').srcObject=s}).catch(()=>say('Kameraga ruxsat yo‘q. Galereyadan tanlang.'))}
 function show(b){blob=b;$('pic').src=URL.createObjectURL(b);$('pic').hidden=false;$('cam').hidden=true;$('view').classList.add('has');$('shot').textContent='Yangi rasm';$('out').replaceChildren();say('')}
 $('shot').onclick=()=>{const v=$('cam');if(v.hidden){v.hidden=false;$('pic').hidden=true;blob=null;$('view').classList.remove('has');$('shot').textContent='Rasmga olish';return}
@@ -69,7 +70,7 @@ $('pick').onclick=()=>$('file').click();$('file').onchange=e=>e.target.files[0]&
 function history_(){const h=get('hist',[]);$('hist').replaceChildren(...(h.length?[el('h2','Oxirgi tahlillar'),...h.map(t=>el('div',t,'res'))]:[]))}
 $('go').onclick=async()=>{if(!blob)return say('Avval rasm oling.');const f=new FormData();f.append('image',blob);
 $('go').disabled=true;$('s0').classList.add('scan');$('go').textContent='Tahlil qilinmoqda…';say('');
-try{const [r]=await Promise.all([fetch(`${API}/api/analyze`,{method:'POST',body:f}),new Promise(k=>setTimeout(k,900))]),j=await r.json();
+try{const [r]=await Promise.all([apiFetch('/api/analyze',{method:'POST',body:f}),new Promise(k=>setTimeout(k,900))]),j=await r.json();
 if(!r.ok)say(j.error);else{$('out').replaceChildren(el('h2',j.sure?'Natija':'Aniq emas, taxminlar'),...j.results.map((x,i)=>{const d=el('div',x.name+' — '+x.p+'%','res'),b=el('div','','bar');b.style.setProperty('--w',x.p+'%');d.style.animationDelay=i*.15+'s';d.append(b);return d}));
 put('hist',[(j.sure?'':'Taxmin: ')+j.results[0].name,...get('hist',[])].slice(0,5));history_();me()}}
 catch{say('Serverga ulanib bo‘lmadi.')}
@@ -77,12 +78,12 @@ $('go').disabled=false;$('s0').classList.remove('scan');$('go').textContent='Tah
 const setKey=k=>{put('key',k);$('key').textContent=k;$('mine').hidden=!k};
 setKey(get('key',''));
 $('code').textContent=`import requests\nr = requests.post("${API}/api/analyze",\n    headers={"X-API-Key": "SIZNING_KEY"},\n    files={"image": open("barg.jpg", "rb")})\nprint(r.json())`;
-$('trial').onclick=async()=>{const r=await fetch(`${API}/api/key/trial`,{method:'POST'}),j=await r.json();
+$('trial').onclick=async()=>{const r=await apiFetch('/api/key/trial',{method:'POST'}),j=await r.json();
 if(!r.ok)return say(j.error);setKey(j.key);say('Sinov key tayyor: 30 kun, 300 ta rasm. Nusxalab saqlang.')};
 $('copy').onclick=()=>navigator.clipboard?.writeText($('key').textContent).then(()=>say('Nusxalandi.'));
-async function poll(){const o=get('order',null);if(!o)return;const j=await(await fetch(`${API}/api/order/${o.id}?t=${o.token}`)).json();
+async function poll(){const o=get('order',null);if(!o)return;const j=await(await apiFetch(`/api/order/${o.id}?t=${o.token}`)).json();
 if(j.paid){if(j.key)setKey(j.key);put('order',null);me();say(j.key?'To‘lov qabul qilindi. API key bo‘limida keyingiz tayyor.':'To‘lov qabul qilindi. Cheksiz tahlil yoqildi.')}else setTimeout(poll,5000)}
-document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=async()=>{const r=await fetch(`${API}/api/order`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:b.dataset.plan,key:get('key','')})}),j=await r.json();
+document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=async()=>{const r=await apiFetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:b.dataset.plan,key:get('key','')})}),j=await r.json();
 if(!r.ok)return say(j.error);put('order',j);location.href=j.url});
 camera();me();history_();poll();
 </script></html>
