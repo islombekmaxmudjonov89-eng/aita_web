@@ -1,0 +1,88 @@
+<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AITA: barg kasalligini aniqlash</title>
+<style>
+:root{--bg:#06231a;--card:#0d3527;--leaf:#8ee36b;--sun:#ffd257;--ink:#eafbe4}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:radial-gradient(at 20% 0,#176044,var(--bg) 60%) fixed;min-height:100vh}
+main{max-width:480px;margin:auto;padding:20px 16px}
+h1{margin:0;font:700 2.6rem/1 Georgia,serif}h1 span{display:inline-block;animation:sway 4s ease-in-out infinite;transform-origin:bottom}
+nav{display:grid;grid-template-columns:1fr 1fr;position:relative;background:var(--card);border-radius:99px;padding:4px;margin:16px 0}
+nav i{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);background:var(--leaf);border-radius:99px;transition:.35s cubic-bezier(.3,1.4,.5,1)}
+nav.two i{transform:translateX(100%)}nav button{position:relative;background:none;color:var(--ink);margin:0}nav button[aria-selected=true]{color:var(--bg)}
+button,input{font:inherit;width:100%;border:0;border-radius:99px;padding:12px 16px;margin:6px 0}
+button{background:var(--leaf);color:var(--bg);font-weight:700;cursor:pointer;transition:transform .15s}
+button:hover{transform:translateY(-2px)}button:active{transform:scale(.96)}button:disabled{opacity:.6}
+.ghost{background:var(--card);color:var(--ink)}:focus-visible{outline:3px solid var(--sun)}
+#view{position:relative;aspect-ratio:1;overflow:hidden;border-radius:45% 8px;border:3px solid var(--leaf);background:#000;transition:border-radius .5s}
+#view.has{border-radius:16px}video,#pic{width:100%;height:100%;object-fit:cover}
+.scan #view::after{content:"";position:absolute;left:0;right:0;height:25%;background:linear-gradient(transparent,#8ee36baa);border-bottom:3px solid var(--leaf);animation:scan 1.2s ease-in-out infinite alternate}
+.res{overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card);border-radius:14px;padding:10px 14px;margin:8px 0;animation:up .5s both}
+.bar{height:8px;border-radius:8px;background:var(--leaf);width:var(--w);animation:grow .9s ease-out both}
+section{animation:up .4s}
+@keyframes scan{from{top:-25%}to{top:100%}}@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes grow{from{width:0}}@keyframes sway{50%{transform:rotate(12deg)}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style>
+<main>
+<h1>AITA <span aria-hidden="true">🌿</span></h1><p>Barg rasmini oling, kasalligini bilib oling.</p>
+<nav role="tablist"><i></i><button role="tab" aria-selected="true" data-tab="0">Tahlil</button><button role="tab" aria-selected="false" data-tab="1">API key</button></nav>
+<section id="s0">
+<p id="left" aria-live="polite"></p>
+<div id="view"><video id="cam" autoplay playsinline muted></video><img id="pic" alt="Olingan rasm" hidden></div>
+<button id="shot">Rasmga olish</button>
+<button class="ghost" id="pick">Galereyadan tanlash</button><input type="file" id="file" accept="image/*" hidden>
+<button id="go">Tahlil qilish</button>
+<div id="out" aria-live="polite"></div>
+<div id="hist"></div>
+<h2>Cheksiz tahlil</h2>
+<button class="ghost" data-plan="web_oy">1 oy: 5 000 so‘m</button>
+<button class="ghost" data-plan="web_yil">1 yil: 45 000 so‘m</button>
+</section>
+<section id="s1" hidden>
+<p>API key sotib oling va AITA’ni o‘z loyihangizda ishlating.</p>
+<div id="mine" hidden><h2>Sizning API keyingiz</h2><div class="res" id="key"></div><button id="copy">Nusxalash</button></div>
+<button id="trial">1 oy bepul sinov (300 ta rasm)</button>
+<h2>API key sotib olish</h2>
+<button class="ghost" data-plan="oy">1 oy: 15 000 so‘m</button>
+<button class="ghost" data-plan="yil">1 yil: 150 000 so‘m</button>
+<h2>Loyihangizda sinash</h2>
+<pre class="res" id="code"></pre>
+</section>
+<p id="msg" role="status"></p>
+</main>
+<script>
+const API='https://app-21f79e45861607d9.up.railway.app';
+const $=id=>document.getElementById(id);let blob,stream;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const say=t=>{$('msg').textContent=t;if(t)$('msg').scrollIntoView({block:'nearest'})};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;e.className=cls||'';return e};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const n=+b.dataset.tab;document.querySelector('nav').classList.toggle('two',!!n);
+document.querySelectorAll('[data-tab]').forEach((x,i)=>{x.setAttribute('aria-selected',i==n);$('s'+i).hidden=i!=n});say('')});
+async function me(){const j=await(await fetch(`${API}/api/me`)).json();
+$('left').textContent=j.active?'Cheksiz tarif: '+new Date(j.expires*1000).toLocaleDateString('ru-RU')+' gacha':j.expires?'Obuna tugadi. Davom etish uchun to‘lov qiling.':'Bugun '+j.left+' ta bepul tahlil qoldi'}
+function camera(){navigator.mediaDevices?.getUserMedia({video:{facingMode:'environment'}}).then(s=>{stream=s;$('cam').srcObject=s}).catch(()=>say('Kameraga ruxsat yo‘q. Galereyadan tanlang.'))}
+function show(b){blob=b;$('pic').src=URL.createObjectURL(b);$('pic').hidden=false;$('cam').hidden=true;$('view').classList.add('has');$('shot').textContent='Yangi rasm';$('out').replaceChildren();say('')}
+$('shot').onclick=()=>{const v=$('cam');if(v.hidden){v.hidden=false;$('pic').hidden=true;blob=null;$('view').classList.remove('has');$('shot').textContent='Rasmga olish';return}
+if(!v.videoWidth)return say('Kamera tayyor emas.');const n=Math.min(v.videoWidth,v.videoHeight),c=document.createElement('canvas');c.width=c.height=n;
+c.getContext('2d').drawImage(v,(v.videoWidth-n)/2,(v.videoHeight-n)/2,n,n,0,0,n,n);c.toBlob(show,'image/jpeg',.9)};
+$('pick').onclick=()=>$('file').click();$('file').onchange=e=>e.target.files[0]&&show(e.target.files[0]);
+function history_(){const h=get('hist',[]);$('hist').replaceChildren(...(h.length?[el('h2','Oxirgi tahlillar'),...h.map(t=>el('div',t,'res'))]:[]))}
+$('go').onclick=async()=>{if(!blob)return say('Avval rasm oling.');const f=new FormData();f.append('image',blob);
+$('go').disabled=true;$('s0').classList.add('scan');$('go').textContent='Tahlil qilinmoqda…';say('');
+try{const [r]=await Promise.all([fetch(`${API}/api/analyze`,{method:'POST',body:f}),new Promise(k=>setTimeout(k,900))]),j=await r.json();
+if(!r.ok)say(j.error);else{$('out').replaceChildren(el('h2',j.sure?'Natija':'Aniq emas, taxminlar'),...j.results.map((x,i)=>{const d=el('div',x.name+' — '+x.p+'%','res'),b=el('div','','bar');b.style.setProperty('--w',x.p+'%');d.style.animationDelay=i*.15+'s';d.append(b);return d}));
+put('hist',[(j.sure?'':'Taxmin: ')+j.results[0].name,...get('hist',[])].slice(0,5));history_();me()}}
+catch{say('Serverga ulanib bo‘lmadi.')}
+$('go').disabled=false;$('s0').classList.remove('scan');$('go').textContent='Tahlil qilish'};
+const setKey=k=>{put('key',k);$('key').textContent=k;$('mine').hidden=!k};
+setKey(get('key',''));
+$('code').textContent=`import requests\nr = requests.post("${API}/api/analyze",\n    headers={"X-API-Key": "SIZNING_KEY"},\n    files={"image": open("barg.jpg", "rb")})\nprint(r.json())`;
+$('trial').onclick=async()=>{const r=await fetch(`${API}/api/key/trial`,{method:'POST'}),j=await r.json();
+if(!r.ok)return say(j.error);setKey(j.key);say('Sinov key tayyor: 30 kun, 300 ta rasm. Nusxalab saqlang.')};
+$('copy').onclick=()=>navigator.clipboard?.writeText($('key').textContent).then(()=>say('Nusxalandi.'));
+async function poll(){const o=get('order',null);if(!o)return;const j=await(await fetch(`${API}/api/order/${o.id}?t=${o.token}`)).json();
+if(j.paid){if(j.key)setKey(j.key);put('order',null);me();say(j.key?'To‘lov qabul qilindi. API key bo‘limida keyingiz tayyor.':'To‘lov qabul qilindi. Cheksiz tahlil yoqildi.')}else setTimeout(poll,5000)}
+document.querySelectorAll('[data-plan]').forEach(b=>b.onclick=async()=>{const r=await fetch(`${API}/api/order`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:b.dataset.plan,key:get('key','')})}),j=await r.json();
+if(!r.ok)return say(j.error);put('order',j);location.href=j.url});
+camera();me();history_();poll();
+</script></html>
