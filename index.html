@@ -51,10 +51,12 @@ section{animation:up .4s}
 <p id="msg" role="status"></p>
 </main>
 <script>
-const API='app-21f79e45861607d9.up.railway.app';
-const apiFetch=(path,opts={})=>fetch(`${API}${path}`,{credentials:'include',...opts});
+const API='https://app-21f79e45861607d9.up.railway.app';
 const $=id=>document.getElementById(id);let blob,stream;
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let wid=get('wid','');
+if(!wid){wid='WEB-'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Math.random().toString(36).slice(2)+Date.now().toString(36));put('wid',wid);}
+const apiFetch=(path,opts={})=>fetch(`${API}${path}`,{credentials:'include',...opts,headers:{'X-Web-Id':wid,...(opts.headers||{})}});
 const say=t=>{$('msg').textContent=t;if(t)$('msg').scrollIntoView({block:'nearest'})};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;e.className=cls||'';return e};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{const n=+b.dataset.tab;document.querySelector('nav').classList.toggle('two',!!n);
